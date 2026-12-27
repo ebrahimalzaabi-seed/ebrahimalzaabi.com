@@ -60,6 +60,8 @@ function removeDiacritics(str) {
 }
 
 function cleanContent(rawContent) {
+  // Hugo shortcodes contain file paths and template syntax, not article text.
+  rawContent = rawContent.replace(/{{<[\s\S]*?>}}/g, " ");
   // Remove simple HTML tags with a regex first (since markdown may contain inline HTML)
   const withoutHtml = rawContent.replace(/<[^>]*>/g, " ");
   // Strip markdown syntax
@@ -76,12 +78,13 @@ function processFile(absPath, filename) {
   // Markdown files – use front-matter
   if (filename.endsWith(".md")) {
     const parsed = matter(raw);
+    if (parsed.data.layout === "search") return null;
     const rawTitle = parsed.data.title || path.basename(filename, ".md");
     const title = removeDiacritics(rawTitle);
     const tags = parsed.data.tags || parsed.data.categories || [];
 
     // Combine all string fields from front-matter (e.g., question, answer, description …) with markdown body
-    const EXCLUDED_FM_KEYS = new Set(["email", "youtube", "answer_type"]);
+    const EXCLUDED_FM_KEYS = new Set(["email", "youtube", "answer_type", "type", "layout", "url", "identifier", "featured_image"]);
     const fmText = Object.entries(parsed.data)
       .filter(([k, v]) => typeof v === "string" && !EXCLUDED_FM_KEYS.has(k))
       .map(([, v]) => v)

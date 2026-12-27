@@ -3,29 +3,25 @@ title: "الفتاوى"
 featured_image: "/images/hero.jpg"
 ---
 
-## أرسل سؤالك الشرعي
-
-<form id="question-form" style="max-width:400px;margin-top:2em;direction:rtl;text-align:right;">
-  <label for="sender_name">الاسم:</label><br>
-  <input type="text" id="sender_name" name="sender_name" required style="width:100%;margin-bottom:1em;"><br>
-  <label for="reply_to">البريد الإلكتروني (لإشعارك عند الإجابة):</label><br>
-  <input type="email" id="reply_to" name="reply_to" required style="width:100%;margin-bottom:1em;" placeholder="example@email.com" dir="ltr"><br>
-  <label for="title">عنوان السؤال:</label><br>
-  <input type="text" id="title" name="title" required style="width:100%;margin-bottom:1em;" placeholder="مثال: حكم التسبيح بالسبحة الالكترونية"><br>
-  <label for="message">تفاصيل السؤال:</label><br>
-  <textarea id="message" name="message" rows="5" required style="width:100%;margin-bottom:1em;"></textarea><br>
-  <input type="text" name="_gotcha" style="display:none;" tabindex="-1" autocomplete="off">
-  <div class="cf-turnstile" data-sitekey="0x4AAAAAACq119Sz-4ellK8N" data-theme="light" style="margin-bottom:1em;"></div>
-  <button type="submit" style="width:100%;">إرسال</button>
-  <div id="form-status" style="margin-top:1em;"></div>
+<form id="question-form">
+  <label for="sender_name">الاسم</label>
+  <input type="text" id="sender_name" name="sender_name" required autocomplete="name">
+  <label for="reply_to">البريد الإلكتروني <span>لإشعارك عند الإجابة</span></label>
+  <input type="email" id="reply_to" name="reply_to" required autocomplete="email" placeholder="example@email.com" dir="ltr">
+  <label for="title">عنوان السؤال</label>
+  <input type="text" id="title" name="title" required placeholder="مثال: حكم التسبيح بالسبحة الإلكترونية">
+  <label for="message">تفاصيل السؤال</label>
+  <textarea id="message" name="message" rows="4" required></textarea>
+  <input type="text" name="_gotcha" hidden tabindex="-1" autocomplete="off">
+  <div class="cf-turnstile" data-sitekey="0x4AAAAAACq119Sz-4ellK8N" data-theme="auto" data-size="flexible"></div>
+  <button type="submit">إرسال السؤال</button>
+  <div id="form-status" role="status"></div>
 </form>
 <script>
 if (window.location.hostname === 'localhost') {
   var devNote = document.createElement('div');
-  var isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  devNote.style.cssText = isDark
-    ? 'background:#3a3000;color:#ffc107;border:1px solid #665500;border-radius:6px;padding:10px 14px;margin-top:1em;max-width:400px;font-size:0.9em;direction:ltr;text-align:left;'
-    : 'background:#fff3cd;color:#856404;border:1px solid #ffc107;border-radius:6px;padding:10px 14px;margin-top:1em;max-width:400px;font-size:0.9em;direction:ltr;text-align:left;';
+  devNote.className = 'dev-note';
+  devNote.dir = 'ltr';
   devNote.textContent = 'Dev mode: notification emails will only be sent to the dev email (the primary email will not receive them).';
   document.getElementById('question-form').after(devNote);
 }
@@ -103,9 +99,3 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 });
 </script>
-
-<hr style="margin:2em 0;">
-
-## تصفح الفتاوى حسب التصنيف
-
-{{< category-list >}} 

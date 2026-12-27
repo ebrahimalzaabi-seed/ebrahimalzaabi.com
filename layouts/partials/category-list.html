@@ -1,0 +1,5 @@
+<div class="topic-index">
+  {{ range .Site.Taxonomies.categories.Alphabetical }}
+    <a href="{{ .Page.RelPermalink }}">{{ .Page.Title }}<span class="chip-count">{{ .Count }}</span></a>
+  {{ end }}
+</div>

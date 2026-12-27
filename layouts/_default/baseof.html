@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
     <meta name="viewport" content="width=device-width,minimum-scale=1">
-    <title>{{ block "title" . }}{{ with .Title }}{{ . }} | {{ end }}{{ .Site.Title }}{{ end }}</title>
+    <title>{{ block "title" . }}{{ with partial "page-title.html" . }}{{ . }} | {{ end }}{{ .Site.Title }}{{ end }}</title>
     <meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{if .IsPage}}{{ with .Params.question }}{{ . | plainify | truncate 155 }}{{ else }}{{ $.Summary }}{{ end }}{{ else }}{{ with .Site.Params.description }}{{ . }}{{ end }}{{ end }}{{ end }}">
     {{ hugo.Generator }}
     {{ $production := hugo.IsProduction }}
@@ -38,6 +38,11 @@
       <link rel="stylesheet" href="{{ $style.RelPermalink }}" integrity="{{ $style.Data.Integrity }}">
     {{ end }}
     
+    {{ if not .IsHome }}
+      {{ $interior := resources.Get "css/interior.css" | resources.Minify | resources.Fingerprint }}
+      <link rel="stylesheet" href="{{ $interior.RelPermalink }}" integrity="{{ $interior.Data.Integrity }}">
+    {{ end }}
+
     {{ if .OutputFormats.Get "RSS" }}
       {{ with .OutputFormats.Get "RSS" }}
         <link href="{{ .RelPermalink }}" rel="alternate" type="application/rss+xml" title="{{ $.Site.Title }}" />
@@ -56,16 +61,19 @@
     {{ block "head" . }}{{ partial "head-additions.html" . }}{{ end }}
   </head>
 
-  <body class="ma0 {{ $.Param "body_classes" | default "avenir bg-near-white"}} arabic-text boxed-layout">
-    <div class="boxed-container">
-      {{ partial "mobile-header.html" . }}
-      {{ block "header" . }}{{ partial "site-header.html" .}}{{ end }}
-      <main class="pb7" role="main">
-        {{ partial "nav-bar.html" . }}
-        {{ partial "breadcrumbs.html" . }}
-        {{ block "main" . }}{{ end }}
-      </main>
-      {{ block "footer" . }}{{ partial "site-footer.html" . }}{{ end }}
-    </div>
+  <body class="ma0 {{ if .IsHome }}home{{ else }}interior{{ end }}">
+    {{ partial "site-header.html" . }}
+    <main>
+      {{ if not .IsHome }}
+        <header class="page-banner">
+          <div class="wrap">
+            {{ partial "breadcrumbs.html" . }}
+            <h1>{{ partial "page-title.html" . }}</h1>
+          </div>
+        </header>
+      {{ end }}
+      {{ block "main" . }}{{ end }}
+    </main>
+    {{ block "footer" . }}{{ partial "site-footer.html" . }}{{ end }}
   </body>
-</html> 
+</html>

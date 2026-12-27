@@ -5,13 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title>الإحصائيات — {{ .Site.Title }}</title>
+  {{ partial "site-favicon.html" . }}
   <style>
+    @font-face { font-family:Plex; src:url('/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2') format('woff2'); font-display:swap; }
+    @font-face { font-family:Amiri; src:url('/fonts/amiri-arabic-700-normal.woff2') format('woff2'); font-weight:700; font-display:swap; }
     :root {
       color-scheme: light dark;
-      --bg: #f8fafc;
+      --bg: #faf9f6;
       --bg-card: #ffffff;
-      --border: #e2e8f0;
-      --text: #1e293b;
+      --border: #e8e5df;
+      --text: #122f49;
       --text-muted: #64748b;
       --text-dim: #94a3b8;
       --accent-blue: #3b82f6;
@@ -22,8 +25,8 @@
 
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #0f172a;
-        --bg-card: #1e293b;
+        --bg: #102637;
+        --bg-card: #183246;
         --border: #334155;
         --text: #f8fafc;
         --text-muted: #94a3b8;
@@ -35,16 +38,26 @@
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: Plex, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
       padding: 2rem;
     }
 
-    .header h1 {
-      font-size: 1.5rem;
-      font-weight: 600;
+    .header h1 { font:700 2rem/1.5 Amiri,serif; }
+    .dashboard-brand { display:flex; align-items:center; justify-content:center; gap:10px; margin:0 auto 24px; width:fit-content; color:inherit; text-decoration:none; font:700 24px Amiri,serif; }
+    .dashboard-brand img { background:#faf9f6; border-radius:50%; }
+    .header {
+      background:linear-gradient(110deg,#214966d9,#102f49 60%),url('/images/geometry.svg') left center / 125px #102f49;
+      color:#fff;
+      padding:24px;
+      border-radius:16px;
+    }
+    .header .ai-btn-wrap { right:18px; color:var(--text); }
+    @media (max-width:650px) {
+      .header { flex-direction:column-reverse; gap:12px; }
+      .header .ai-btn-wrap { position:relative; right:auto; }
     }
 
     .period-selector {
@@ -73,8 +86,8 @@
     }
 
     .period-btn.active {
-      background: var(--accent-blue);
-      border-color: var(--accent-blue);
+      background: #214966;
+      border-color: #214966;
       color: #fff;
     }
 
@@ -662,6 +675,7 @@
       .period-btn { padding: 0.4rem 0.75rem; font-size: 0.8rem; border-radius: 6px; }
       .cards { grid-template-columns: repeat(2, 1fr); gap: 0.75rem; margin-bottom: 1.5rem; }
       .card { padding: 1rem; border-radius: 10px; }
+      .card:last-child:nth-child(odd) { grid-column:1/-1; }
       .card-value { font-size: 1.75rem; }
       .card-label { font-size: 0.75rem; }
       .lists { grid-template-columns: 1fr; gap: 0.75rem; }
@@ -689,6 +703,7 @@
 </head>
 <body>
 
+  <a href="/" class="dashboard-brand"><img src="/images/emblem.svg" width="42" height="42" alt="">إبراهيم الزعابي</a>
   <div class="header">
     <div class="ai-btn-wrap" id="aiBtnWrap">
       <div class="ai-btn-group">

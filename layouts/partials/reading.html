@@ -1,0 +1,26 @@
+<div class="wrap manuscript">
+  <aside class="index-box">
+    <h2>{{ partial "icon.html" "book" }}في هذه الصفحة</h2>
+    {{ if .Params.contents }}
+      <nav id="TableOfContents">
+        <ul>
+          {{ range .Params.contents }}
+            <li><a href="#{{ .heading | anchorize }}">{{ .label | default .heading }}</a></li>
+          {{ end }}
+        </ul>
+      </nav>
+    {{ else }}
+      {{ .TableOfContents }}
+    {{ end }}
+  </aside>
+  <article class="reading">
+    <div class="prose">{{ .Content }}</div>
+    <nav class="reading-links">
+      {{ if eq .Layout "biography" }}
+        <a class="outline-action" href="/مؤلفات/">المؤلفات {{ partial "icon.html" "arrow" }}</a>
+      {{ else }}
+        <a class="outline-action" href="/الترجمة/">ترجمة الشيخ {{ partial "icon.html" "arrow" }}</a>
+      {{ end }}
+    </nav>
+  </article>
+</div>

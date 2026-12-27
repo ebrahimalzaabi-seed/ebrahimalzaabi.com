@@ -1,43 +1,43 @@
-{{ $featured_image := partials.Include "func/GetFeaturedImage.html" . }}
-{{ if $featured_image }}
-  {{/* Trimming the slash and adding absURL make sure the image works no matter where our site lives */}}
-  {{ $featured_image_class := site.Params.featured_image_class | compare.Default "cover bg-top" }}
-  <header class="{{ $featured_image_class }}" style="background-image: url('{{ $featured_image }}');">
-    {{ $cover_dimming_class := site.Params.cover_dimming_class | compare.Default "bg-black-60" }}
-    <div class="{{ $cover_dimming_class }}">
-      {{ partials.Include "site-navigation.html" .}}
-      <div class="tc-l pv4 pv6-l ph3 ph4-ns">
-        <h1 class="f2 f-subheadline-l fw2 white-90 mb0 lh-title">
-          {{ .Title | compare.Default .Site.Title }}
-        </h1>
-        {{ with .Params.description }}
-          <h2 class="fw1 f5 f3-l white-80 measure-wide-l center mt3">
-            {{ . }}
-          </h2>
+<header class="mast">
+  <div class="wrap mast-inner">
+    <a class="brand" href="/"><img width="55" height="55" src="/images/emblem.svg" alt="">إبراهيم الزعابي</a>
+    <nav id="site-menu" aria-label="القائمة الرئيسية">
+      {{ range .Site.Menus.main }}
+        {{ if ne .Identifier "search" }}
+          <a href="{{ .URL }}" {{ if or (eq .URL $.RelPermalink) (and .Page (not .Page.IsHome) (.Page.IsAncestor $)) }}aria-current="page"{{ end }}>{{ .Name }}</a>
         {{ end }}
-      </div>
-      <div class="hijri-date-container">
-        <span id="hijri-date" class="hijri-date"></span>
-      </div>
+      {{ end }}
+      <span class="mobile-date"></span>
+    </nav>
+    <div class="mast-tools">
+      <div class="today">{{ partial "icon.html" "calendar" }}<span id="hijri-date"></span></div>
+      {{ if not .IsHome }}<a class="mast-search" href="/search/" aria-label="البحث">{{ partial "icon.html" "search" }}</a>{{ end }}
+      <a class="ask" href="/fatawa/#question-form">{{ partial "icon.html" "question" }}أرسل سؤالك</a>
+      <button type="button" id="menu-toggle" aria-controls="site-menu" aria-expanded="false" aria-label="القائمة الرئيسية">{{ partial "icon.html" "menu" }}</button>
     </div>
-  </header>
-{{ else }}
-  <header>
-    <div class="pb3-m pb6-l {{ .Site.Params.background_color_class | compare.Default "bg-black" }}">
-      {{ partials.Include "site-navigation.html" . }}
-      <div class="tc-l pv3 ph3 ph4-ns">
-        <h1 class="f2 f-subheadline-l fw2 light-silver mb0 lh-title">
-          {{ .Title | compare.Default .Site.Title }}
-        </h1>
-        {{ with .Params.description }}
-          <h2 class="fw1 f5 f3-l white-80 measure-wide-l center lh-copy mt3 mb4">
-            {{ . }}
-          </h2>
-        {{ end }}
-      </div>
-      <div class="hijri-date-container">
-        <span id="hijri-date" class="hijri-date"></span>
-      </div>
-    </div>
-  </header>
-{{ end }}
+  </div>
+</header>
+<script>
+  const today = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-arab', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+  }).format(new Date());
+  document.getElementById('hijri-date').textContent = today;
+  document.querySelector('.mobile-date').textContent = today;
+  const menuToggle = document.getElementById('menu-toggle');
+  const menu = document.getElementById('site-menu');
+  function setOpen(open) {
+    menuToggle.setAttribute('aria-expanded', open);
+    menu.classList.toggle('open', open);
+    if (open) menu.querySelector('a').focus();
+  }
+  menuToggle.addEventListener('click', () => setOpen(!menu.classList.contains('open')));
+  document.addEventListener('click', event => {
+    if (!menuToggle.contains(event.target)) setOpen(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menu.classList.contains('open')) {
+      setOpen(false);
+      menuToggle.focus();
+    }
+  });
+</script>

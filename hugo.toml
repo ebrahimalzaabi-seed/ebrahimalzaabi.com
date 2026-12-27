@@ -1,4 +1,5 @@
 baseURL = 'https://ebrahimalzaabi.com/'
+defaultContentLanguage = 'ar'
 languageCode = 'ar'
 languageDirection = 'rtl'
 title = 'الشيخ إبراهيم سيف الزعابي'
@@ -8,7 +9,6 @@ theme = "ananke"
   description = "الموقع الرسمي للشيخ إبراهيم بن سيف الزعابي - فتاوى شرعية ومؤلفات ودروس علمية"
   author = "الشيخ إبراهيم بن سيف الزعابي"
   favicon = "/favicon.png"
-  custom_css = ["/css/custom.css"]  # Add our custom CSS files
 
 [menu]
   [[menu.main]]
@@ -20,22 +20,31 @@ theme = "ananke"
     identifier = "publications"
     name = "المؤلفات"
     pageRef = "/مؤلفات/"
-    weight = 3
+    weight = 5
   [[menu.main]]
     identifier = "fatawa"
     name = "الفتاوى"
     pageRef = "/fatawa/"
-    weight = 4
+    weight = 3
   [[menu.main]]
     identifier = "audio"
     name = "الصوتيات"
     pageRef = "/الصوتيات/"
-    weight = 5
+    weight = 4
   [[menu.main]]
     identifier = "search"
     name = "البحث"
     pageRef = "/search/"
     weight = 2
+
+  [[menu.main]]
+    name = "كلمة الشيخ"
+    pageRef = "/الافتتاحية/"
+    weight = 6
+  [[menu.main]]
+    name = "ترجمة الشيخ"
+    pageRef = "/الترجمة/"
+    weight = 7
 
 [params.workers]
   [params.workers.youtube]

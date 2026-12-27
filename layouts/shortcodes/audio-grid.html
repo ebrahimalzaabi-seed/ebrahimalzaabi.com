@@ -1,78 +1,34 @@
 {{ $baseUrl := .Get "baseUrl" }}
 {{ $items := split (.Get "items") "," }}
 {{ $titles := split (.Get "titles") "," }}
+{{ .Page.Store.SetInMap "audioGrids" (string .Ordinal) (dict "base" $baseUrl "items" $items "titles" $titles) }}
 
-<div class="audio-grid">
-  {{ range $index, $item := $items }}
-    {{ if eq (mod $index 2) 0 }}
-    <div class="audio-row">
-    {{ end }}
-    
-    <div class="audio-card">
-      <h3 class="audio-title">{{ index $titles $index }}</h3>
-      <div class="audio-player">
-        <audio controls>
-          <source src="{{ $baseUrl }}/{{ $item }}" type="audio/mpeg">
-          Your browser does not support the audio element.
-        </audio>
-      </div>
+<div class="recordings">
+  <div class="player deck" hidden>
+    <div class="lesson-type">{{ partial "icon.html" "headphones" }}{{ .Page.Title }}</div>
+    <h2 aria-live="polite"></h2>
+    {{ partial "transport.html" . }}
+    <div class="player-nav">
+      <button class="previous" aria-label="التسجيل السابق">{{ partial "icon.html" "next" }}</button>
+      <span class="position"></span>
+      <select aria-label="سرعة التشغيل" dir="ltr">
+        {{ range slice "0.75" "1" "1.25" "1.5" "1.75" "2" }}
+          <option value="{{ . }}" {{ if eq . "1" }}selected{{ end }}>{{ . }}×</option>
+        {{ end }}
+      </select>
+      <a class="open-track" target="_blank" rel="noopener" aria-label="فتح الملف الصوتي" title="فتح الملف الصوتي">{{ partial "icon.html" "download" }}</a>
+      <button class="next" aria-label="التسجيل التالي">{{ partial "icon.html" "next" }}</button>
     </div>
-    
-    {{ if or (eq (mod $index 2) 1) (eq $index (sub (len $items) 1)) }}
-    </div>
+    <p class="audio-error" role="status" hidden>تعذّر التشغيل. <a>افتح التسجيل مباشرة</a></p>
+  </div>
+  <div class="track-list">
+    {{ range $index, $item := $items }}
+      {{ $title := strings.TrimPrefix (printf "%s - " $.Page.Title) (index $titles $index) }}
+      <a href="{{ $baseUrl }}/{{ $item }}">
+        <span class="track-icon">{{ partial "icon.html" "play" }}{{ partial "icon.html" "pause" }}</span>
+        <span class="track-title">{{ $title }}</span>
+        <span class="chip-count">{{ printf "%02d" (add $index 1) }}</span>
+      </a>
     {{ end }}
-  {{ end }}
+  </div>
 </div>
-
-<style>
-  .audio-grid {
-    width: 100%;
-    margin: 0 auto;
-  }
-  
-  .audio-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 20px;
-    margin-bottom: 20px;
-  }
-  
-  .audio-card {
-    flex: 1;
-    min-width: 300px;
-    background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 50%, #e9ecef 100%);
-    border-radius: 10px;
-    padding: 1.5rem;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    transition: transform 0.3s ease;
-  }
-  
-  .audio-card:hover {
-    transform: translateY(-2px);
-  }
-  
-  .audio-title {
-    margin-top: 0;
-    margin-bottom: 15px;
-    font-weight: 600;
-  }
-  
-  .audio-player {
-    width: 100%;
-  }
-  
-  .audio-player audio {
-    width: 100%;
-  }
-  
-  @media (max-width: 900px) {
-    .audio-row {
-      flex-direction: column;
-    }
-    
-    .audio-card {
-      width: 100%;
-      min-width: unset;
-    }
-  }
-</style> 

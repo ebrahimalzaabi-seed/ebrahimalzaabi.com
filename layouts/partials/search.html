@@ -1,0 +1,14 @@
+<section class="wrap archive">
+  <div class="search-field" role="search">
+    {{ partial "icon.html" "search" }}
+    <input id="search" type="text" aria-label="البحث" placeholder="ابحث في الفتاوى والدروس والمؤلفات…" autocomplete="off">
+    <button id="clear-search" aria-label="مسح البحث" style="display:none">{{ partial "icon.html" "close" }}</button>
+  </div>
+  <div id="results" aria-live="polite" class="results-grid"></div>
+  <div class="search-topics">
+    <h2 class="chapter">{{ partial "icon.html" "star" }}تصفّح حسب التصنيف</h2>
+    {{ partial "category-list.html" . }}
+  </div>
+</section>
+<script src="/js/lunr/lunr.min.js"></script>
+<script src="/js/search.js"></script>

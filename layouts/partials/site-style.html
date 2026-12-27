@@ -1,6 +1,6 @@
-<!-- Preload self-hosted fonts for instant rendering (no FOUT) -->
+{{ if .IsHome }}<link rel="preload" as="image" href="/images/grand-mosque.webp">{{ end }}
 <link rel="preload" href="/fonts/NotoNaskhArabic-arabic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/NotoNaskhArabic-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/amiri-arabic-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 
 
 {{ with partials.IncludeCached "func/style/GetMainCSS.html" "style/GetMainCSS" }}

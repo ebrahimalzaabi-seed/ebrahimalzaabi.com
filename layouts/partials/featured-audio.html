@@ -1,0 +1,38 @@
+{{/* Render the audio shortcodes before reading the data they add to each page. */}}
+{{ $groups := slice }}
+{{ range where .Site.RegularPages "Section" "الصوتيات" }}
+  {{ $page := . }}
+  {{ $content := .Content }}
+  {{ range .Store.Get "audioGrids" }}
+    {{ $series := "" }}
+    {{ if ne $page.Parent.Title "الصوتيات" }}{{ $series = $page.Parent.Title }}{{ end }}
+    {{ $groups = $groups | append (merge . (dict "title" $page.Title "series" $series)) }}
+  {{ end }}
+{{ end }}
+{{ if $groups }}
+{{ $library := resources.FromString "audio/library.json" ($groups | jsonify) | fingerprint }}
+<section id="featured-audio">
+  <div class="section-top">
+    <h2>{{ partial "icon.html" "star" }}مختارات صوتية</h2>
+    <a href="/الصوتيات/">جميع الصوتيات {{ partial "icon.html" "arrow" }}</a>
+  </div>
+  <p class="library-error" hidden>تعذّر تحميل المختارات الصوتية. <a href="/الصوتيات/">تصفّح الصوتيات</a></p>
+  <div class="player" data-library="{{ $library.RelPermalink }}" hidden>
+    <div class="lesson-type">{{ partial "icon.html" "headphones" }}دروس علمية</div>
+    <div class="lesson-list" aria-live="polite"></div>
+    <template>
+        <div class="lesson" hidden>
+          <h3></h3>
+          <p></p>
+          {{ partial "transport.html" . }}
+          <p class="audio-error" hidden>تعذّر تشغيل التسجيل. <a href="/الصوتيات/">تصفّح الصوتيات</a></p>
+        </div>
+    </template>
+    <div class="player-nav">
+      <button class="previous" aria-label="الدرس السابق">{{ partial "icon.html" "next" }}</button>
+      <button class="next" aria-label="الدرس التالي">{{ partial "icon.html" "next" }}</button>
+    </div>
+  </div>
+</section>
+<script type="module" src="/js/lessons.js"></script>
+{{ end }}

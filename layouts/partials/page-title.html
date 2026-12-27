@@ -1,0 +1,4 @@
+{{- if eq .Kind "404" -}}الصفحة غير موجودة
+{{- else if eq .Kind "taxonomy" -}}{{ if eq .Section "categories" }}تصنيفات الفتاوى{{ else }}الوسوم{{ end }}
+{{- else -}}{{ .Title }}
+{{- end -}}

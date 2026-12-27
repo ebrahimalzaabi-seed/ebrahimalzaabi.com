@@ -7,6 +7,8 @@
   const clearBtn = document.getElementById("clear-search");
   if (!searchInput) return; // Not on the search page
 
+  searchInput.value = new URLSearchParams(location.search).get("q") || "";
+  if (searchInput.value) resultsEl.textContent = "جارٍ البحث…";
   let lunrIndex;
   let pagesIndex;
   // Debounce timer id for the input handler
@@ -42,8 +44,10 @@
         // Custom tokenizer separator to split on Arabic punctuation as well
         lunr.tokenizer.separator = /[\s،؛\-\.]+/;
       });
+      searchInput.dispatchEvent(new Event("input"));
     })
     .catch((err) => {
+      resultsEl.textContent = "تعذّر تحميل البحث. أعد المحاولة لاحقًا.";
       console.error("Unable to load Lunr index:", err);
     });
 
@@ -57,8 +61,13 @@
     const raw = stripDiacritics(term);
     const tokens = raw.split(/[\s،؛]+/).filter(Boolean);
     // Require each token to appear (+) and allow prefix match (*)
-    const wildcardQuery = tokens.map((t) => `+${t}*`).join(" ");
-    const results = lunrIndex.search(wildcardQuery);
+    if (!tokens.length) return [];
+    const results = lunrIndex.query(query => {
+      tokens.forEach(token => query.term(token.toLowerCase(), {
+        presence: lunr.Query.presence.REQUIRED,
+        wildcard: lunr.Query.wildcard.TRAILING
+      }));
+    });
     let pages = results.map((res) => pagesIndex.find((page) => page.href === res.ref));
 
     // If the query contains multiple words, further narrow results to those containing the exact phrase
@@ -79,7 +88,7 @@
     resultsEl.innerHTML = "";
 
     if (clearBtn) {
-      clearBtn.style.display = results.length ? "block" : "none";
+      clearBtn.style.display = "block";
     }
 
     if (!results.length) {
@@ -88,6 +97,11 @@
       resultsEl.appendChild(msg);
       return;
     }
+
+    const summary = document.createElement("h2");
+    summary.className = "chapter";
+    summary.textContent = "نتائج البحث (" + results.length.toLocaleString("ar-EG") + ")";
+    resultsEl.appendChild(summary);
 
     // Determine search tokens once (based on current input value)
     const rawInputStripped = stripDiacritics(searchInput.value.trim());
@@ -143,23 +157,29 @@
     }
 
     results.forEach((page) => {
-      const card = document.createElement("div");
+      const card = document.createElement("a");
+      card.href = page.href;
       card.className = "result-card";
-      card.style.cursor = "pointer";
-      card.addEventListener("click", () => {
-        window.location.href = page.href;
-      });
 
-      const snippetRaw = buildSnippet(page.content || "", tokens);
-      const snippet = highlight(snippetRaw, highlightPatterns);
+      const audio = page.href.startsWith("/الصوتيات/");
+      const section = document.createElement("div");
+      section.className = "entry-info";
+      if (audio) {
+        section.textContent = page.href.split("/").filter(Boolean).slice(0, -1).join(" · ").replaceAll("-", " ");
+      } else if (page.href.startsWith("/fatawa/")) {
+        section.textContent = page.tags?.at(-1) || "الفتاوى";
+      }
+      if (section.textContent) card.appendChild(section);
 
-      const titleHighlighted = highlight(page.title, highlightPatterns);
-
-      card.innerHTML = `
-        <h3><a href="${page.href}">${titleHighlighted}</a></h3>
-        <p>${snippet}</p>
-      `;
-
+      const heading = document.createElement("h3");
+      heading.innerHTML = highlight(page.title, highlightPatterns);
+      card.appendChild(heading);
+      if (!audio && page.content && page.content !== page.title) {
+        const excerpt = document.createElement("p");
+        const text = page.content.startsWith(page.title + " ") ? page.content.slice(page.title.length + 1) : page.content;
+        excerpt.innerHTML = highlight(buildSnippet(text, tokens), highlightPatterns);
+        card.appendChild(excerpt);
+      }
       resultsEl.appendChild(card);
     });
   }

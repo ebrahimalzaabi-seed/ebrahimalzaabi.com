@@ -1,0 +1,11 @@
+<audio preload="none"></audio>
+<div class="transport">
+  <button class="listen" aria-label="تشغيل"><span>{{ partial "icon.html" "play" }}</span><span hidden>{{ partial "icon.html" "pause" }}</span></button>
+  <div class="timeline">
+    <div class="wave">
+      {{ range seq 80 }}<i></i>{{ end }}
+      <input type="range" min="0" max="1000" value="0" aria-label="موضع التشغيل" disabled>
+    </div>
+    <div class="timer"><span>00:00</span><span>--:--</span></div>
+  </div>
+</div>

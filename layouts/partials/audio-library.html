@@ -1,0 +1,37 @@
+<article class="wrap audio-library">
+  {{ with .Params.groups }}
+    <div class="shelves">
+      {{ range . }}
+        <section>
+          <h2 class="chapter">{{ partial "icon.html" "star" }}{{ .title }}</h2>
+          <div class="series-list">
+            {{ range .series }}
+              {{ with $.GetPage . }}
+                {{ $pages := cond .IsSection .RegularPagesRecursive (slice .) }}
+                {{ $count := 0 }}
+                {{ range $pages }}
+                  {{ $content := .Content }}
+                  {{ range .Store.Get "audioGrids" }}{{ $count = add $count (len .items) }}{{ end }}
+                {{ end }}
+                <a href="{{ .RelPermalink }}" class="series-link">
+                  <span class="ruling-icon">{{ partial "icon.html" "headphones" }}</span>
+                  <span>{{ .Title }}<small><span class="chip-count">{{ $count }}</span> {{ if and (ge $count 3) (le $count 10) }}تسجيلات{{ else }}تسجيلًا{{ end }}</small></span>
+                  {{ partial "icon.html" "next" }}
+                </a>
+              {{ else }}
+                {{ errorf "Missing audio collection %q" . }}
+              {{ end }}
+            {{ end }}
+          </div>
+        </section>
+      {{ end }}
+    </div>
+  {{ else }}
+    {{ if .IsSection }}<h2 class="chapter">{{ partial "icon.html" "star" }}فهرس الدروس</h2>{{ end }}
+    {{ .Content }}
+    <nav class="reading-links">
+      <a class="outline-action" href="{{ .Parent.RelPermalink }}">{{ .Parent.Title }} {{ partial "icon.html" "arrow" }}</a>
+    </nav>
+  {{ end }}
+</article>
+{{ if .IsPage }}<script type="module" src="/js/playlist.js"></script>{{ end }}

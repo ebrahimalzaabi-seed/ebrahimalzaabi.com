@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <defs>
+    <g id="tile" fill="none" stroke="#c39c5b" stroke-width="1">
+      <path d="M0-60 17.6-42.4 42.4-42.4 42.4-17.6 60 0 42.4 17.6 42.4 42.4 17.6 42.4 0 60-17.6 42.4-42.4 42.4-42.4 17.6-60 0-42.4-17.6-42.4-42.4-17.6-42.4Z"/>
+      <rect x="-30" y="-30" width="60" height="60"/><rect transform="rotate(45)" x="-30" y="-30" width="60" height="60"/>
+      <path d="M0-42.4 12.4-12.4 42.4 0 12.4 12.4 0 42.4-12.4 12.4-42.4 0-12.4-12.4Z"/>
+      <path d="M-30-30 0-17.6 30-30 17.6 0 30 30 0 17.6-30 30-17.6 0Z"/>
+    </g>
+  </defs>
+  <use href="#tile" x="60" y="60"/><use href="#tile"/><use href="#tile" x="120"/><use href="#tile" y="120"/><use href="#tile" x="120" y="120"/>
+</svg>

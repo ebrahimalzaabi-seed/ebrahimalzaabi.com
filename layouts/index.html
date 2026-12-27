@@ -1,83 +1,45 @@
-{{ define "header" }}
-  {{ $featured_image := .Params.featured_image | default .Site.Params.featured_image }}
-  {{ if $featured_image }}
-    {{/* Trimming the slash and adding absURL make sure the image works no matter where our site lives */}}
-    {{ $featured_image := (trim $featured_image "/") | absURL }}
-    <header class="cover bg-top" style="background-image: url('{{ $featured_image }}');">
-      <div class="bg-black-60">
-        {{ partial "site-navigation-home.html" . }}
-        <div class="tc-l pv6 ph3 ph4-ns">
-          <h1 class="arabic-text f2 f-subheadline-l fw2 white-90 mb0 lh-title">
-            الشيخ إبراهيم بن سيف الزعابي
-          </h1>
-          {{ with .Params.description }}
-            <h2 class="fw1 f5 f3-l white-80 measure-wide-l center mt3">
-              {{ . }}
-            </h2>
-          {{ end }}
-        </div>
-        <div class="hijri-date-container">
-          <span id="hijri-date" class="hijri-date"></span>
-        </div>
-      </div>
-    </header>
-  {{ else }}
-    <header class="cover bg-top" style="background-color: #333;">
-      <div class="bg-black-60">
-        {{ partial "site-navigation-home.html" . }}
-        <div class="tc-l pv6 ph3 ph4-ns">
-          <h1 class="arabic-text f2 f-subheadline-l fw2 white-90 mb0 lh-title">
-            الشيخ إبراهيم بن سيف الزعابي
-          </h1>
-          {{ with .Params.description }}
-            <h2 class="fw1 f5 f3-l white-80 measure-wide-l center mt3">
-              {{ . }}
-            </h2>
-          {{ end }}
-        </div>
-        <div class="hijri-date-container">
-          <span id="hijri-date" class="hijri-date"></span>
-        </div>
-      </div>
-    </header>
-  {{ end }}
-{{ end }}
-
 {{ define "main" }}
-  <div class="flex-l mt2 mw8 center">
-    <article class="center cf pb5 ph3 ph4-ns mw8">
-      <div class="nested-copy-line-height lh-copy arabic-text f4 nested-links {{ $.Param "text_color" | default "mid-gray" }}">
-        {{- .Content -}}
-      </div>
-      
-      <div class="mb3 mt3">
-        {{ partial "tags-cloud.html" . }}
-      </div>
-
-      <!-- Two-column: Tweets (right) + Seasonal Fatwa (left) -->
-      <div class="homepage-top-row mt4 mb4" id="homepage-top-row" style="visibility:hidden;">
-        <div class="homepage-top-col homepage-top-col--tweet">
-          {{ partial "latest-tweet.html" . }}
-        </div>
-        <div class="homepage-top-col homepage-top-col--fatwa">
-          {{ partial "seasonal-fatwa.html" . }}
+  <section class="welcome">
+    <div class="wrap">
+      <div class="intro">
+        <div class="eyebrow"><i></i>الموقع الرسمي للشيخ<i></i></div>
+        <h1>إبراهيم بن سيف الزعابي</h1>
+        <form action="/search/" class="lookup" role="search">
+          <input type="search" name="q" placeholder="ابحث في الفتاوى والدروس والمؤلفات..." aria-label="ابحث في الموقع" required minlength="2">
+          <button aria-label="بحث">{{ partial "icon.html" "search" }}</button>
+        </form>
+        <div class="topics">
+          <span>مواضيع شائعة</span>
+          {{ range slice "الصلاة" "الزكاة" "الصيام" "الحج" }}
+            <a href="/search/?q={{ . }}">{{ . }}</a>
+          {{ end }}
         </div>
       </div>
-
-      <!-- Custom YouTube Videos Widget -->
-      <div class="custom-youtube-section mt5 mb5">
-        {{ partial "latest-youtube.html" . }}
+    </div>
+  </section>
+  <div class="library">
+    <div class="wrap library-block">
+      {{ partial "latest-youtube.html" . }}
+      {{ .Content }}
+      {{ partial "tags-cloud.html" . }}
+    </div>
+    <div class="library-band">
+      <div class="wrap library-block updates">
+        {{ partial "latest-tweet.html" . }}
+        {{ partial "seasonal-fatwa.html" . }}
       </div>
-
-      <!-- Latest Fatawa Section -->
-      <div class="mb5 mt5">
-        {{ partial "latest-fatawa.html" . }}
+    </div>
+    <div class="wrap library-block highlights">
+      {{ partial "latest-fatawa.html" . }}
+      {{ partial "featured-audio.html" . }}
+    </div>
+    {{ with .Site.Taxonomies.categories }}
+      <div class="library-band">
+        <div class="wrap library-block">
+          {{ partial "categories-cloud.html" $ }}
+        </div>
       </div>
-
-      <div class="mb5 mt5">
-        {{ partial "categories-cloud.html" . }}
-      </div>
-    </article>
+    {{ end }}
+    <script src="/js/social.js" defer></script>
   </div>
-
-{{ end }} 
+{{ end }}
