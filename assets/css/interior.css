@@ -51,8 +51,8 @@
 #question-form textarea { resize:vertical; min-height:115px; }
 #question-form :is(input,textarea):focus, .search-field:focus-within { border-color:var(--gold); box-shadow:0 0 0 3px #b98c471c; outline:none; }
 #question-form label span { font-size:13px; margin-inline-start:5px; color:var(--muted); }
-#question-form button { width:100%; padding:11px; background:var(--navy); color:white; border-radius:10px; margin-top:14px; }
-#question-form button:hover { background:#235474; }
+#question-form button { width:100%; padding:11px; background:var(--slate); color:white; border-radius:10px; margin-top:14px; }
+#question-form button:hover { background:var(--slate-light); }
 #question-form button:disabled { opacity:.6; }
 .dev-note { font:13px/1.6 var(--ui); color:var(--muted); margin:10px; }
 .archive-list, .results-grid { display:grid; gap:14px; }
@@ -104,7 +104,7 @@
 .deck { position:sticky; top:24px; }
 .deck .transport { margin:22px 0; }
 .deck .player-nav { gap:10px; }
-.deck select { color:inherit; border:1px solid #ffffff40; border-radius:8px; font:14px var(--ui); padding:6px; background:#153751; }
+.deck select { color:inherit; border:1px solid #ffffff40; border-radius:8px; font:14px var(--ui); padding:6px; background:var(--slate); }
 .open-track { display:grid; place-items:center; width:33px; height:35px; color:#efcf96; }
 .deck h2 { font-size:clamp(22px,2.25vw,30px); margin:20px 0 26px; }
 .deck .position { font:400 15px var(--ui); color:#f2dbb4; }
@@ -116,7 +116,7 @@
 .track-list .chip-count { margin-inline-start:auto; font:400 15px var(--ui); color:var(--muted); }
 .track-icon { display:grid; place-items:center; border-radius:50%; background:var(--tint); color:var(--gold); width:42px; height:42px; flex:none; }
 .track-icon svg { width:18px; }
-.track-list a:is([aria-current],:hover) .track-icon { background:#193e5b; color:#f4d197; }
+.track-list a:is([aria-current],:hover) .track-icon { background:var(--slate); color:#f4d197; }
 .track-list .playing .track-icon svg:first-child,.track-list a:not(.playing) .track-icon svg:last-child { display:none; }
 
 /* Long-form reading */
@@ -210,11 +210,12 @@
 }
 @media (max-height:540px) { .deck { position:relative; top:0; } }
 @media (prefers-color-scheme:dark) {
-  .page-banner { background:#14324a; border-color:var(--line); color:var(--ink); }
+  .page-banner { background:var(--slate); border-color:var(--line); color:var(--ink); }
   .page-banner:before { opacity:.23; }
   .trail { color:var(--muted); }
   .trail svg { color:var(--gold); }
-  #question-form button { background:#31536c; }
+  #question-form button { background:var(--slate-light); }
+  #question-form button:hover { background:#506c79; }
   #question-form :is(input,textarea)::placeholder,.search-field input::placeholder { color:var(--muted); }
-  .book-thumbnail { background:linear-gradient(130deg,#143047e0,#0e2639 70%),url('/images/geometry.svg') top left / 128px; }
+  .book-thumbnail { background:linear-gradient(130deg,#2c4150e0,#1e303b 70%),url('/images/geometry.svg') top left / 128px; }
 }
