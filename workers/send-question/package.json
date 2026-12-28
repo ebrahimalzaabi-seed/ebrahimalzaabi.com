@@ -10,7 +10,7 @@
   "keywords": [],
   "author": "digidub",
   "license": "ISC",
-  "type": "commonjs",
+  "type": "module",
   "devDependencies": {
     "wrangler": "^4.73.0"
   }

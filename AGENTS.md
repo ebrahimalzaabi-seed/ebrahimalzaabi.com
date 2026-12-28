@@ -200,7 +200,7 @@ Use the repository's **Actions** tab to inspect runs or trigger a workflow manua
 
 [health-check.yml](.github/workflows/health-check.yml) is scheduled daily at **06:00 UTC (10:00 UAE time)**. It calls the production worker's authenticated `GET /health` endpoint using the repository secret `FATWA_ADMIN_API_KEY`, which must match the worker's `ADMIN_API_KEY`.
 
-The workflow checks whether the worker responds. The [worker](workers/send-question/src/health.js) checks the Resend domain's verification and sending status, tests the Turnstile secret with a dummy token, and lists at most one KV key to test access. The check sends no email and creates no question.
+The [worker](workers/send-question/src/health.js) checks the Resend domain's verification and sending status and tests the Turnstile secret with a dummy token. It checks access to `FATWA_QUESTIONS` and `FATWA_EMAILS` independently by listing an unused key prefix in each namespace. It reads no stored values, writes no records, and sends no email.
 
 To run it manually, select **Health Check - Send Question** in Actions or run the following commands.
 
@@ -209,7 +209,7 @@ npm run health:check
 gh run list -w health-check.yml -L 1
 ```
 
-The workflow requires HTTP 200, a JSON status of `healthy`, and no reported failed checks. On failure it attempts to open a GitHub issue labeled `health-check` with diagnostics and a link to the run. For HTTP 401 or 403, check access and confirm the [admin key settings](#admin-key-rotation) match. After fixing the cause, rerun the workflow and close the issue once the run passes.
+The workflow requires HTTP 200, a JSON status of `healthy`, and a passing result for each expected check. On failure it attempts to open a GitHub issue labeled `health-check` with diagnostics and a link to the run. For HTTP 401 or 403, check access and confirm the [admin key settings](#admin-key-rotation) match. For a storage failure, check the named binding in [wrangler.toml](workers/send-question/wrangler.toml). After fixing the cause, rerun the workflow and close the issue once the run passes.
 
 ### X and YouTube refresh
 

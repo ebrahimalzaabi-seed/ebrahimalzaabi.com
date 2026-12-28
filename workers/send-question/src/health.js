@@ -1,5 +1,5 @@
 // Health check module for the send-question worker.
-// Validates: Resend API + domain, Turnstile siteverify, KV store.
+// Checks Resend, Turnstile and both private KV bindings.
 
 const SENDING_DOMAIN = 'notifications.ebrahimalzaabi.com';
 
@@ -8,10 +8,11 @@ export async function handleHealthCheck(env) {
     worker: { ok: true },
     resend: await checkResend(env),
     turnstile: await checkTurnstile(env),
-    kv: await checkKV(env),
+    kv: await checkKV(env.FATWA_QUESTIONS),
+    emailKv: await checkKV(env.FATWA_EMAILS),
   };
 
-  const allOk = checks.resend.ok && checks.turnstile.ok && checks.kv.ok;
+  const allOk = Object.values(checks).every(check => check.ok);
 
   const status = allOk ? 'healthy' : 'unhealthy';
 
@@ -107,13 +108,12 @@ async function checkTurnstile(env) {
   }
 }
 
-// -- KV: list questions to verify the binding works ---------------------------
-
-async function checkKV(env) {
+async function checkKV(namespace) {
   try {
-    const list = await env.FATWA_QUESTIONS.list({ limit: 1 });
-    return { ok: true, questionCount: list.keys.length > 0 ? 'non-empty' : 'empty' };
-  } catch (err) {
-    return { ok: false, error: `KV error: ${err.message}` };
+    // Neither namespace uses this prefix. An empty result confirms access.
+    await namespace.list({ prefix: '__health__', limit: 1 });
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'KV access check failed' };
   }
 }

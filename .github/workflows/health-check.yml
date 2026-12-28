@@ -56,7 +56,13 @@ jobs:
             }
 
             // Only include known checks and labels in public issues, never raw service responses.
-            const checks = { worker: 'Worker', resend: 'Resend', turnstile: 'Turnstile', kv: 'Cloudflare KV' };
+            const checks = {
+              worker: 'Worker',
+              resend: 'Resend',
+              turnstile: 'Turnstile',
+              kv: 'Pending questions (FATWA_QUESTIONS)',
+              emailKv: 'Private recipients (FATWA_EMAILS)'
+            };
             const failed = Object.entries(checks)
               .filter(([name]) => data?.checks?.[name]?.ok === false)
               .map(([, label]) => label);
@@ -69,6 +75,12 @@ jobs:
                 : data.status === 'healthy' ? 'The body reported healthy despite the HTTP error.'
                 : 'Unrecognized health status.';
               return fail('unexpected', http + '. ' + reason + ' Expected HTTP 200 with status healthy.');
+            }
+            const missing = Object.entries(checks)
+              .filter(([name]) => data.checks?.[name]?.ok !== true)
+              .map(([, label]) => label);
+            if (missing.length) {
+              return fail('unexpected', 'Missing or invalid check results — ' + missing.join(', '));
             }
             core.info('HTTP 200. Worker reported healthy.');
 
