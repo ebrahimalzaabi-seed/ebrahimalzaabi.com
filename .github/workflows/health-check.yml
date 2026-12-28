@@ -18,7 +18,7 @@ jobs:
     steps:
       - name: Check send-question worker health
         id: health
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           ADMIN_API_KEY: ${{ secrets.FATWA_ADMIN_API_KEY }}
         with:
@@ -92,7 +92,7 @@ jobs:
 
       - name: Track the worker outage and close it on recovery
         if: ${{ !cancelled() && (steps.health.outcome == 'success' || steps.health.outcome == 'failure') }}
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           HEALTH_OUTCOME: ${{ steps.health.outcome }}
           HEALTH_STATUS: ${{ steps.health.outputs.status }}

@@ -8,10 +8,15 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Fetch latest videos (RSS, falling back to channel page)
         run: python3 scripts/refresh-youtube.py /tmp/youtube.json
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
 
       - name: Install Wrangler
         run: npm install -g wrangler
