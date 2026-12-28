@@ -4,6 +4,11 @@ on:
     - cron: '0 6 * * *' # daily at 06:00 UTC (10:00 AM UAE)
   workflow_dispatch: # manual trigger
 
+# Serialize manual and scheduled runs so they cannot open competing issues.
+concurrency:
+  group: send-question-health
+  cancel-in-progress: false
+
 permissions:
   issues: write
 
@@ -82,51 +87,62 @@ jobs:
             if (missing.length) {
               return fail('unexpected', 'Missing or invalid check results — ' + missing.join(', '));
             }
+            core.setOutput('status', 'healthy');
             core.info('HTTP 200. Worker reported healthy.');
 
-      - name: Create GitHub issue on failure
-        if: failure()
+      - name: Track the worker outage and close it on recovery
+        if: ${{ !cancelled() && (steps.health.outcome == 'success' || steps.health.outcome == 'failure') }}
         uses: actions/github-script@v7
         env:
+          HEALTH_OUTCOME: ${{ steps.health.outcome }}
           HEALTH_STATUS: ${{ steps.health.outputs.status }}
           HEALTH_DETAILS: ${{ steps.health.outputs.details }}
         with:
           script: |
-            const status = process.env.HEALTH_STATUS || 'unknown';
+            const issues = github.rest.issues;
+            const marker = '<!-- send-question-health -->';
+            const open = await github.paginate(issues.listForRepo, {
+              ...context.repo, state: 'open', labels: 'health-check', per_page: 100
+            });
+            // Never edit a manually filed issue or a pull request with the same label.
+            const tracked = open.filter(issue =>
+              !issue.pull_request && issue.user?.login === 'github-actions[bot]' &&
+              issue.body?.startsWith(marker)
+            );
+            const status = process.env.HEALTH_STATUS;
             const details = process.env.HEALTH_DETAILS || 'See the workflow logs for details.';
-            const now = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const time = new Date().toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
+            const run = `[${time}](${runUrl})`;
+
+            if (process.env.HEALTH_OUTCOME === 'success' && status === 'healthy') {
+              for (const issue of tracked) {
+                await issues.update({
+                  ...context.repo, issue_number: issue.number,
+                  state: 'closed', state_reason: 'completed',
+                  body: issue.body + '\n\nAll checks passed at ' + run + '.'
+                });
+              }
+              return;
+            }
 
             const labels = {
-              auth: '🔴 Authentication Failed',
-              unexpected: '🔴 Unexpected Response',
-              unreachable: '🔴 Worker Unreachable',
-              unhealthy: '🔴 Unhealthy',
-              unknown: '🔴 Unknown Failure'
+              auth: 'Authentication failed',
+              unexpected: 'Unexpected response',
+              unreachable: 'Worker unreachable',
+              unhealthy: 'Unhealthy'
             };
-            const label = labels[status] || labels.unknown;
-
-            const title = `⚠️ Health Check Failed: ${label} — ${now}`;
-            const body = [
-              `## ${label}`,
-              '',
-              `**Time:** ${now}`,
-              `**Trigger:** ${context.eventName}`,
-              `**Run:** [View workflow run](${runUrl})`,
-              '',
-              '### Check Results',
-              '',
-              details,
-              '',
-              '---',
-              '> This issue was auto-created by the health check workflow.',
-              '> Close it once the issue is resolved.'
-            ].join('\n');
-
-            await github.rest.issues.create({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              title,
-              body,
-              labels: ['health-check']
-            });
+            const title = '⚠️ Question worker health check failed — ' + (labels[status] || 'Unknown failure');
+            const current = tracked[0];
+            const entry = run + ' — ' + details;
+            if (!current) {
+              await issues.create({
+                ...context.repo, title, labels: ['health-check'],
+                body: [marker, 'This issue closes automatically when all checks pass.', '### Outage history', entry].join('\n\n')
+              });
+            } else if (current.title !== title || !current.body.endsWith(' — ' + details)) {
+              await issues.update({
+                ...context.repo, issue_number: current.number, title,
+                body: current.body + '\n\n' + entry
+              });
+            }

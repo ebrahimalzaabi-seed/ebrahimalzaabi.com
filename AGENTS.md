@@ -209,7 +209,9 @@ npm run health:check
 gh run list -w health-check.yml -L 1
 ```
 
-The workflow requires HTTP 200, a JSON status of `healthy`, and a passing result for each expected check. On failure it attempts to open a GitHub issue labeled `health-check` with diagnostics and a link to the run. For HTTP 401 or 403, check access and confirm the [admin key settings](#admin-key-rotation) match. For a storage failure, check the named binding in [wrangler.toml](workers/send-question/wrangler.toml). After fixing the cause, rerun the workflow and close the issue once the run passes.
+The workflow requires HTTP 200, a JSON status of `healthy`, and a passing result for each expected check. The first failure opens a GitHub issue labeled `health-check`. The workflow adds a dated entry and a run link when the failure changes. Identical failures leave the issue untouched. The first successful check records recovery and closes the issue automatically. Manually filed issues are left alone.
+
+For HTTP 401 or 403, check access and confirm the [admin key settings](#admin-key-rotation) match. For a storage failure, check the named binding in [wrangler.toml](workers/send-question/wrangler.toml). After fixing the cause, rerun the workflow to confirm recovery.
 
 ### X and YouTube refresh
 
