@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const matter = require('gray-matter');
+const contacts = require('./fatwa-email');
 
 const PROJECT_ROOT = path.join(__dirname, '..');
 const FATAWA_DIR = path.join(PROJECT_ROOT, 'content', 'fatawa', 'posts');
@@ -67,7 +68,6 @@ function getFatwaList() {
       return {
         id: f.replace('.md', ''),
         title: parsed.data.title || f.replace('.md', ''),
-        email: parsed.data.email || '',
         date: parsed.data.date || '',
       };
     })
@@ -103,7 +103,6 @@ function getFatwa(fatwaId) {
     title: d.title || '',
     date: d.date instanceof Date ? d.date.toISOString().slice(0, 10) : (d.date || ''),
     youtube: d.youtube || '',
-    email: d.email || '',
     answer_type: d.answer_type || '',
     categories: (d.categories || []).filter(c => c !== '\u0641\u062a\u0627\u0648\u0649'),
     question: stripPTags(d.question),
@@ -111,16 +110,7 @@ function getFatwa(fatwaId) {
   };
 }
 
-function createFatwa({ title, date, categories, youtube, question, answer, email, answer_type }) {
-  if (!title || !date || !question || !answer) {
-    return { success: false, output: 'Missing required fields (title, date, question, answer)' };
-  }
-  const files = scanFatawa();
-  const maxId = getMaxId(files);
-  const newId = maxId + 1;
-  const filename = date + '-' + newId + '.md';
-  const filepath = path.join(FATAWA_DIR, filename);
-
+function serializeFatwa({ title, date, categories, youtube, question, answer, answer_type }) {
   const cats = ['\u0641\u062a\u0627\u0648\u0649', ...(categories || [])];
   const catsYaml = '[' + cats.map(c => '"' + c + '"').join(', ') + ']';
 
@@ -130,54 +120,60 @@ function createFatwa({ title, date, categories, youtube, question, answer, email
   fm += 'draft: false\n';
   fm += 'categories: ' + catsYaml + '\n';
   if (youtube) fm += 'youtube: "' + youtube + '"\n';
-  if (email) fm += 'email: "' + email.trim() + '"\n';
   if (answer_type) fm += 'answer_type: "' + answer_type + '"\n';
   fm += 'question: |\n' + formatParagraphs(question) + '\n';
   fm += 'answer: |\n' + formatParagraphs(answer) + '\n';
   fm += '---\n';
 
+  return fm;
+}
+
+// Omitted email means leave the private record alone. An explicit empty
+// string clears it on edit. No address is ever serialized into the page.
+async function writeFatwa(id, data, creating) {
+  const filename = id + '.md';
+  const filepath = path.join(FATAWA_DIR, filename);
+  if (!data.title || !data.question || !data.answer || !/^\d{4}-\d{2}-\d{2}$/.test(data.date)) {
+    return { success: false, output: 'Missing title, valid date, question or answer' };
+  }
+
+  // Reserve this ID locally and stage the public page before changing KV.
+  const staged = path.join(FATAWA_DIR, '.' + filename + '.tmp');
+  let reserved = false;
   try {
-    fs.writeFileSync(filepath, fm, 'utf8');
-    return { success: true, output: 'Created: ' + filename, filename, id: newId };
+    fs.writeFileSync(staged, serializeFatwa(data), { flag: 'wx' });
+    reserved = true;
+    if (creating && fs.existsSync(filepath)) throw new Error('Fatwa already exists');
+    if (data.email !== undefined) {
+      const email = data.email.trim();
+      if (email) await contacts.save(id, email);
+      else if (!creating) await contacts.remove(id);
+    }
+    fs.renameSync(staged, filepath);
+    return { success: true, output: (creating ? 'Created: ' : 'Updated: ') + filename, filename };
   } catch (e) {
-    return { success: false, output: 'Error writing file: ' + e.message };
+    if (reserved) fs.rmSync(staged, { force: true });
+    return { success: false, output: 'Could not save fatwa. ' + e.message };
   }
 }
 
-function updateFatwa(fatwaId, { title, date, categories, youtube, question, answer, email, answer_type }) {
-  const file = scanFatawa().find(f => f === fatwaId + '.md');
-  if (!file) return { success: false, output: 'Fatwa not found' };
-  if (!title || !question || !answer) {
-    return { success: false, output: 'Missing required fields' };
-  }
-  const filepath = path.join(FATAWA_DIR, file);
-  const cats = ['\u0641\u062a\u0627\u0648\u0649', ...(categories || [])];
-  const catsYaml = '[' + cats.map(c => '"' + c + '"').join(', ') + ']';
-
-  let fm = '---\n';
-  fm += 'title: "' + title.replace(/"/g, '\\"') + '"\n';
-  fm += 'date: ' + (date || fatwaId.substring(0, 10)) + '\n';
-  fm += 'draft: false\n';
-  fm += 'categories: ' + catsYaml + '\n';
-  if (youtube) fm += 'youtube: "' + youtube + '"\n';
-  if (email) fm += 'email: "' + email.trim() + '"\n';
-  if (answer_type) fm += 'answer_type: "' + answer_type + '"\n';
-  fm += 'question: |\n' + formatParagraphs(question) + '\n';
-  fm += 'answer: |\n' + formatParagraphs(answer) + '\n';
-  fm += '---\n';
-
-  try {
-    fs.writeFileSync(filepath, fm, 'utf8');
-    return { success: true, output: 'Updated: ' + file };
-  } catch (e) {
-    return { success: false, output: 'Error: ' + e.message };
-  }
+async function createFatwa(data) {
+  const newId = getMaxId(scanFatawa()) + 1;
+  const result = await writeFatwa(data.date + '-' + newId, data, true);
+  if (result.success) result.id = newId;
+  return result;
 }
 
-function deleteFatwa(fatwaId) {
+async function updateFatwa(fatwaId, data) {
+  if (!scanFatawa().includes(fatwaId + '.md')) return { success: false, output: 'Fatwa not found' };
+  return writeFatwa(fatwaId, { ...data, date: data.date || fatwaId.substring(0, 10) }, false);
+}
+
+async function deleteFatwa(fatwaId) {
   const file = scanFatawa().find(f => f === fatwaId + '.md');
   if (!file) return { success: false, output: 'Fatwa not found' };
   try {
+    await contacts.remove(fatwaId);
     fs.unlinkSync(path.join(FATAWA_DIR, file));
     return { success: true, output: 'Deleted: ' + file };
   } catch (e) {

@@ -1,8 +1,13 @@
 import { handleHealthCheck } from './health.js';
+import { handleFatwaEmail } from './fatwa-email.mjs';
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (url.pathname.startsWith('/fatwa-emails/')) {
+      return handleFatwaEmail(request, env, url.pathname.slice('/fatwa-emails/'.length));
+    }
 
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: corsHeaders(request) });

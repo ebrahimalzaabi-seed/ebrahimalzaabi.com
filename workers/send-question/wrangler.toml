@@ -8,3 +8,7 @@ workers_dev = true
 [[kv_namespaces]]
 binding = "FATWA_QUESTIONS"
 id = "a0741d49fdcc4d6a8573c7e8aa97e295"
+
+[[kv_namespaces]]
+binding = "FATWA_EMAILS"
+id = "4c0b683a46174138b9d7b67e978dd15c"

@@ -1,7 +1,5 @@
 let allFatawa = [];
 let selectedFatwaId = '';
-let selectedFatwaTitle = '';
-let selectedFatwaEmail = '';
 
 // -- Custom alert and confirm dialogs --------------------------------
 function showAlert(msg) {
@@ -59,8 +57,6 @@ function renderManageList(filter) {
   if (filtered.length === 0) {
     listEl.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);">\u0644\u0627 \u062a\u0648\u062c\u062f \u0646\u062a\u0627\u0626\u062c</div>';
     selectedFatwaId = '';
-    selectedFatwaTitle = '';
-    selectedFatwaEmail = '';
     return;
   }
   // Show only latest 3 when no search filter
@@ -71,7 +67,7 @@ function renderManageList(filter) {
     row.className = 'fatwa-row' + (f.id === selectedFatwaId ? ' selected' : '');
     row.innerHTML =
       '<div class="fatwa-row-info">' +
-        '<div class="fatwa-row-title">' + f.title + '</div>' +
+        '<div class="fatwa-row-title">' + escapeHtml(f.title) + '</div>' +
         '<span class="fatwa-row-id">' + f.id + '</span>' +
       '</div>' +
       '<div class="fatwa-row-actions">' +
@@ -84,18 +80,15 @@ function renderManageList(filter) {
           '<option value="prod">Production</option>' +
         '</select>' +
       '</div>';
-    row.addEventListener('click', function() { selectFatwaRow(f.id, f.title, f.email || '', row); });
+    row.addEventListener('click', function() { selectFatwaRow(f.id, row); });
     row.querySelector('.btn-edit').addEventListener('click', function(e) { e.stopPropagation(); openEditModal(f.id); });
     row.querySelector('.btn-notify-row').addEventListener('click', function(e) {
       e.stopPropagation();
       // Force-select (no toggle) so the notify modal always has a fatwa
       selectedFatwaId = f.id;
-      selectedFatwaTitle = f.title;
-      selectedFatwaEmail = f.email || '';
       document.querySelectorAll('#manage-list .fatwa-row').forEach(function(r) { r.classList.remove('selected'); });
       row.classList.add('selected');
-      document.getElementById('fatwa-email').value = f.email || '';
-      openNotifyModal();
+      openNotifyModal(f.id);
     });
     row.querySelector('.btn-del-row').addEventListener('click', function(e) { e.stopPropagation(); quickDelete(f.id, f.title); });
     row.querySelector('.open-in-sel').addEventListener('click', function(e) { e.stopPropagation(); });
@@ -113,18 +106,14 @@ function filterManageList() {
   renderManageList(document.getElementById('manage-search').value);
 }
 
-function selectFatwaRow(id, title, email, clickedRow) {
+function selectFatwaRow(id, clickedRow) {
   // Toggle: clicking the same row again deselects it
   if (selectedFatwaId === id) {
     selectedFatwaId = '';
-    selectedFatwaTitle = '';
-    selectedFatwaEmail = '';
     if (clickedRow) clickedRow.classList.remove('selected');
     return;
   }
   selectedFatwaId = id;
-  selectedFatwaTitle = title;
-  selectedFatwaEmail = email;
 
   // Highlight selected row
   document.querySelectorAll('#manage-list .fatwa-row').forEach(function(r) {
@@ -132,21 +121,30 @@ function selectFatwaRow(id, title, email, clickedRow) {
   });
   if (clickedRow) clickedRow.classList.add('selected');
 
-  // Pre-fill email if available
-  document.getElementById('fatwa-email').value = email || '';
-
   // Clear notify results when switching fatwa
   clearNotifyResults();
 }
 
 // -- Notify modal -------------------------------------------------
-function openNotifyModal() {
+async function loadFatwa(id) {
+  const res = await fetch('/api/fatwa/' + id);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'تعذّر تحميل الفتوى');
+  return data;
+}
+
+async function openNotifyModal(id) {
   clearNotifyResults();
-  if (selectedFatwaEmail) {
-    document.getElementById('fatwa-email').value = selectedFatwaEmail;
+  document.getElementById('fatwa-email').value = '';
+  try {
+    const data = await loadFatwa(id);
+    if (selectedFatwaId !== id) return;
+    document.getElementById('fatwa-email').value = data.email;
+    document.getElementById('notify-modal-title').textContent = 'إرسال إشعار: ' + data.title;
+    document.getElementById('notify-modal').classList.add('open');
+  } catch (e) {
+    showAlert(e.message);
   }
-  document.getElementById('notify-modal-title').textContent = '\u0625\u0631\u0633\u0627\u0644 \u0625\u0634\u0639\u0627\u0631: ' + selectedFatwaTitle;
-  document.getElementById('notify-modal').classList.add('open');
 }
 
 function closeNotifyModal() {
@@ -316,6 +314,7 @@ async function createFatwa() {
   var title = document.getElementById('nf-title').value.trim();
   var date = document.getElementById('nf-date').value.trim();
   var nfEmail = document.getElementById('nf-email').value.trim();
+  const pendingId = document.getElementById('add-modal').dataset.pendingId;
   var youtube = document.getElementById('nf-youtube').value.trim();
   var question = document.getElementById('nf-question').value.trim();
   var answer = document.getElementById('nf-answer').value.trim();
@@ -349,13 +348,13 @@ async function createFatwa() {
     if (data.success) {
       output.classList.add('success');
       status.innerHTML = '<div class="status-badge success">\u2713 \u062a\u0645 \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0641\u062a\u0648\u0649 \u0628\u0646\u062c\u0627\u062d: ' + data.filename + '</div>';
-      // Auto-delete pending question from KV if this was imported
-      var pendingId = document.getElementById('add-modal').dataset.pendingId;
-      if (pendingId) {
-        fetch('/api/pending-questions/' + pendingId, { method: 'DELETE' }).catch(function() {});
-        delete document.getElementById('add-modal').dataset.pendingId;
+      // Keep the pending question if the address was cleared before saving.
+      if (pendingId && nfEmail) {
+        const deleted = await fetch('/api/pending-questions/' + pendingId, { method: 'DELETE' }).catch(() => null);
+        if (!deleted?.ok) showAlert('تم حفظ الفتوى، لكن تعذّر حذف السؤال المعلّق.');
         loadPendingQuestions();
       }
+      delete document.getElementById('add-modal').dataset.pendingId;
       document.getElementById('nf-title').value = '';
       document.getElementById('nf-email').value = '';
       document.getElementById('nf-youtube').value = '';
@@ -398,14 +397,15 @@ async function openEditModal(fatwaId) {
   editingId = fatwaId;
   document.getElementById('edit-status').innerHTML = '';
   try {
-    var res = await fetch('/api/fatwa/' + fatwaId);
-    var data = await res.json();
+    const data = await loadFatwa(fatwaId);
+    if (editingId !== fatwaId) return;
     document.getElementById('edit-id').value = data.id;
     document.getElementById('edit-title').value = data.title;
     document.getElementById('edit-date').value = data.date;
     document.getElementById('edit-youtube').value = data.youtube;
     toggleTranscriptBtn('edit-youtube', 'btn-edit-transcript');
-    document.getElementById('edit-email').value = data.email;
+    const emailInput = document.getElementById('edit-email');
+    emailInput.value = emailInput.defaultValue = data.email;
     document.getElementById('edit-question').value = data.question;
     document.getElementById('edit-answer').value = data.answer;
     document.getElementById('edit-answer-type').value = data.answer_type || '';
@@ -480,7 +480,8 @@ async function saveEdit() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         title: title, date: date, youtube: youtube, question: question, answer: answer,
-        email: editEmail, categories: Array.from(editCategories), answer_type: answerType,
+        email: editEmail === document.getElementById('edit-email').defaultValue ? undefined : editEmail,
+        categories: Array.from(editCategories), answer_type: answerType,
       }),
     });
     var data = await res.json();
@@ -519,8 +520,6 @@ async function deleteFatwa(fatwaId) {
     if (data.success) {
       closeEditModal();
       selectedFatwaId = '';
-      selectedFatwaTitle = '';
-      selectedFatwaEmail = '';
       loadFatawa().then(function() { renderManageList(document.getElementById('manage-search').value); });
       loadFatwaMeta();
     } else {

@@ -21,6 +21,8 @@
 const fs = require('fs');
 const path = require('path');
 const lib = require('./fatwa-lib');
+const contacts = require('./fatwa-email');
+require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true });
 
 // ── Argument parsing ─────────────────────────────────────────────────────────
 
@@ -74,13 +76,14 @@ async function cmdGet(positional) {
   if (!id) fail('Usage: fatwa-cli get <id>');
   const fatwa = lib.getFatwa(id);
   if (!fatwa) fail('Fatwa not found: ' + id);
+  if (process.env.ADMIN_API_KEY) fatwa.email = await contacts.get(id);
   out(fatwa);
 }
 
 async function cmdDelete(positional) {
   const id = positional[0];
   if (!id) fail('Usage: fatwa-cli delete <id>');
-  const result = lib.deleteFatwa(id);
+  const result = await lib.deleteFatwa(id);
   out(result);
   if (!result.success) process.exit(1);
 }
@@ -153,7 +156,7 @@ async function cmdCreate(flags) {
   const date = flags.date || lib.getFatwaMeta().date;
   const categories = flags.categories ? flags.categories.split(',').map(c => c.trim()) : [];
 
-  const result = lib.createFatwa({
+  const result = await lib.createFatwa({
     title,
     date,
     categories,
@@ -183,14 +186,14 @@ async function cmdUpdate(positional, flags) {
     answer = fs.readFileSync(filePath, 'utf8');
   }
 
-  const result = lib.updateFatwa(id, {
+  const result = await lib.updateFatwa(id, {
     title: flags.title || existing.title,
     date: flags.date || existing.date,
     categories: flags.categories ? flags.categories.split(',').map(c => c.trim()) : existing.categories,
     youtube: flags.youtube !== undefined ? flags.youtube : existing.youtube,
     question: flags.question || existing.question,
     answer: answer || existing.answer,
-    email: flags.email !== undefined ? flags.email : existing.email,
+    email: flags.email,
     answer_type: flags['answer-type'] !== undefined ? flags['answer-type'] : existing.answer_type,
   });
 

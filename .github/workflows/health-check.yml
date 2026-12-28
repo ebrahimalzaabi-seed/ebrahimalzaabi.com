@@ -13,64 +13,82 @@ jobs:
     steps:
       - name: Check send-question worker health
         id: health
+        uses: actions/github-script@v7
         env:
           ADMIN_API_KEY: ${{ secrets.FATWA_ADMIN_API_KEY }}
-        run: |
-          HTTP_CODE=$(curl -s -o /tmp/health_response.json -w "%{http_code}" \
-            -H "Authorization: Bearer $ADMIN_API_KEY" \
-            "https://blue-dew-502c.ebrahimalzaabi-seed.workers.dev/health" \
-            --max-time 15 || echo "000")
-          RESPONSE=$(cat /tmp/health_response.json 2>/dev/null || true)
+        with:
+          script: |
+            function fail(status, details) {
+              core.setOutput('status', status);
+              core.setOutput('details', details);
+              core.setFailed(details);
+            }
 
-          if [ "$HTTP_CODE" = "000" ] || [ -z "$RESPONSE" ] || ! echo "$RESPONSE" | python3 -m json.tool > /dev/null 2>&1; then
-            echo "status=unreachable" >> $GITHUB_OUTPUT
-            echo "details=Worker did not respond or returned invalid data (HTTP $HTTP_CODE)" >> $GITHUB_OUTPUT
-            echo "::error::Worker unreachable (HTTP $HTTP_CODE)"
-            exit 1
-          fi
+            const key = process.env.ADMIN_API_KEY?.trim();
+            if (!key) {
+              return fail('auth', 'The FATWA_ADMIN_API_KEY repository secret is missing or blank.');
+            }
 
-          echo "$RESPONSE" | python3 -m json.tool
-          echo "response=$RESPONSE" >> $GITHUB_OUTPUT
+            let response, body;
+            try {
+              response = await fetch('https://blue-dew-502c.ebrahimalzaabi-seed.workers.dev/health', {
+                headers: { Authorization: 'Bearer ' + key },
+                redirect: 'manual',
+                signal: AbortSignal.timeout(15000)
+              });
+              body = await response.text();
+            } catch (error) {
+              return fail('unreachable', error.name === 'TimeoutError'
+                ? 'The health request timed out after 15 seconds.'
+                : 'Could not reach the worker or read its response.');
+            }
 
-          STATUS=$(echo "$RESPONSE" | python3 -c "import sys,json; print(json.load(sys.stdin)['status'])")
-          echo "status=$STATUS" >> $GITHUB_OUTPUT
-          echo "Health status: $STATUS"
+            const http = 'HTTP ' + response.status;
+            if ([401, 403].includes(response.status)) {
+              return fail('auth', http + '. Check that FATWA_ADMIN_API_KEY matches the worker ADMIN_API_KEY and that access is allowed.');
+            }
 
-          # Build per-check summary
-          DETAILS=$(echo "$RESPONSE" | python3 -c "
-          import sys, json
-          data = json.load(sys.stdin)
-          lines = []
-          for name, check in data.get('checks', {}).items():
-              icon = '✅' if check.get('ok') else '❌'
-              err = check.get('error', '')
-              extra = f' — {err}' if err else ''
-              lines.append(f'{icon} **{name}**{extra}')
-          print('\n'.join(lines))
-          ")
-          echo "details<<EOF" >> $GITHUB_OUTPUT
-          echo "$DETAILS" >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
+            let data;
+            try {
+              data = JSON.parse(body);
+            } catch {
+              return fail('unexpected', http + (body.trim() ? ' returned invalid JSON.' : ' returned an empty body.'));
+            }
 
-          if [ "$STATUS" = "unhealthy" ]; then
-            echo "::error::Service is UNHEALTHY"
-            exit 1
-          else
-            echo "All checks passed"
-          fi
+            // Only include known checks and labels in public issues, never raw service responses.
+            const checks = { worker: 'Worker', resend: 'Resend', turnstile: 'Turnstile', kv: 'Cloudflare KV' };
+            const failed = Object.entries(checks)
+              .filter(([name]) => data?.checks?.[name]?.ok === false)
+              .map(([, label]) => label);
+            if (data?.status === 'unhealthy' || failed.length) {
+              const summary = failed.length ? 'Failed checks — ' + failed.join(', ') : 'The worker reported unhealthy.';
+              return fail('unhealthy', http + '. ' + summary);
+            }
+            if (response.status !== 200 || data?.status !== 'healthy') {
+              const reason = typeof data?.status !== 'string' ? 'Missing or invalid status.'
+                : data.status === 'healthy' ? 'The body reported healthy despite the HTTP error.'
+                : 'Unrecognized health status.';
+              return fail('unexpected', http + '. ' + reason + ' Expected HTTP 200 with status healthy.');
+            }
+            core.info('HTTP 200. Worker reported healthy.');
 
       - name: Create GitHub issue on failure
         if: failure()
         uses: actions/github-script@v7
+        env:
+          HEALTH_STATUS: ${{ steps.health.outputs.status }}
+          HEALTH_DETAILS: ${{ steps.health.outputs.details }}
         with:
           script: |
-            const status = '${{ steps.health.outputs.status }}' || 'unknown';
-            const details = `${{ steps.health.outputs.details }}` || 'No details available';
+            const status = process.env.HEALTH_STATUS || 'unknown';
+            const details = process.env.HEALTH_DETAILS || 'See the workflow logs for details.';
             const now = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
 
             const labels = {
-              unreachable: '🔴 Worker Down',
+              auth: '🔴 Authentication Failed',
+              unexpected: '🔴 Unexpected Response',
+              unreachable: '🔴 Worker Unreachable',
               unhealthy: '🔴 Unhealthy',
               unknown: '🔴 Unknown Failure'
             };

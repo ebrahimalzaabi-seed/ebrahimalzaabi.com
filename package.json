@@ -6,12 +6,12 @@
     "build-index": "node scripts/build-search-index.js",
     "admin": "node scripts/admin-server.js",
     "fatwa": "node scripts/fatwa-cli.js",
+    "workers:install": "npm --prefix workers/embeded-tweet ci && npm --prefix workers/analytics-proxy ci && npm --prefix workers/youtube-videos ci && npm --prefix workers/send-question ci",
     "workers": "npm run worker:tweet & npm run worker:analytics & npm run worker:youtube & npm run worker:question & wait",
     "worker:tweet": "npm --prefix workers/embeded-tweet run dev",
     "worker:analytics": "npm --prefix workers/analytics-proxy run dev",
     "worker:youtube": "npm --prefix workers/youtube-videos run dev",
     "worker:question": "npm --prefix workers/send-question run dev",
-    "kv:delete-tweets": "wrangler kv key delete tweets_v3 --namespace-id=8d0089feba3848548b989d46f04029b4",
     "tweets:refresh": "gh workflow run refresh-tweets.yml && echo 'Workflow triggered. Run: gh run list -w refresh-tweets.yml -L 1'",
     "youtube:refresh": "gh workflow run refresh-youtube.yml && echo 'Workflow triggered. Run: gh run list -w refresh-youtube.yml -L 1'",
     "health:check": "gh workflow run health-check.yml && echo 'Workflow triggered. Run: gh run list -w health-check.yml -L 1'"

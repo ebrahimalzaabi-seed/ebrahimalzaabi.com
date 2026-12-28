@@ -11,8 +11,13 @@ dotenv.config({ path: path.join(__dirname, '.env') });
 
 const PORT = 3111;
 const PROJECT_ROOT = lib.PROJECT_ROOT;
-const WORKER_URL = 'https://blue-dew-502c.ebrahimalzaabi-seed.workers.dev';
-const ADMIN_API_KEY = process.env.ADMIN_API_KEY || 'sk_fatwa_94964aeb7180572d5acb636b0a48c021';
+const contacts = require('./fatwa-email');
+const { WORKER_URL } = contacts;
+const ADMIN_API_KEY = process.env.ADMIN_API_KEY?.trim();
+if (!ADMIN_API_KEY) {
+  console.error('ADMIN_API_KEY must be set in scripts/.env');
+  process.exit(1);
+}
 if (!process.env.NOTIFY_EMAIL_PRIMARY || !process.env.NOTIFY_EMAIL_DEV) {
   console.error('NOTIFY_EMAIL_PRIMARY and NOTIFY_EMAIL_DEV must be set in scripts/.env');
   process.exit(1);
@@ -37,6 +42,7 @@ function parseBody(req) {
 // ── Routes ───────────────────────────────────────────────────────────────────
 
 async function handleRequest(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
   const url = new URL(req.url, `http://localhost:${PORT}`);
 
   // Serve admin UI
@@ -153,7 +159,7 @@ async function handleRequest(req, res) {
   // API: create new fatwa
   if (req.method === 'POST' && url.pathname === '/api/create-fatwa') {
     const body = await parseBody(req);
-    const result = lib.createFatwa(body);
+    const result = await lib.createFatwa(body);
     res.writeHead(result.success ? 200 : 400, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(result));
     return;
@@ -168,6 +174,13 @@ async function handleRequest(req, res) {
       res.end(JSON.stringify({ error: 'Fatwa not found' }));
       return;
     }
+    try {
+      fatwa.email = await contacts.get(fatwaId);
+    } catch {
+      res.writeHead(502, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'تعذّر تحميل البريد الإلكتروني. حاول مرة أخرى.' }));
+      return;
+    }
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(fatwa));
     return;
@@ -177,7 +190,7 @@ async function handleRequest(req, res) {
   if (req.method === 'PUT' && url.pathname.startsWith('/api/fatwa/')) {
     const fatwaId = url.pathname.replace('/api/fatwa/', '');
     const body = await parseBody(req);
-    const result = lib.updateFatwa(fatwaId, body);
+    const result = await lib.updateFatwa(fatwaId, body);
     const status = result.output === 'Fatwa not found' ? 404 : (result.success ? 200 : 400);
     res.writeHead(status, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(result));
@@ -187,7 +200,7 @@ async function handleRequest(req, res) {
   // API: delete fatwa
   if (req.method === 'DELETE' && url.pathname.startsWith('/api/fatwa/')) {
     const fatwaId = url.pathname.replace('/api/fatwa/', '');
-    const result = lib.deleteFatwa(fatwaId);
+    const result = await lib.deleteFatwa(fatwaId);
     const status = result.output === 'Fatwa not found' ? 404 : (result.success ? 200 : 500);
     res.writeHead(status, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(result));
@@ -1237,6 +1250,6 @@ function buildAdminHTML() {
 // ── Start Server ─────────────────────────────────────────────────────────────
 
 const server = http.createServer(handleRequest);
-server.listen(PORT, () => {
+server.listen(PORT, '127.0.0.1', () => {
   console.log('\n  Admin panel running at http://localhost:' + PORT + '\n');
 });
