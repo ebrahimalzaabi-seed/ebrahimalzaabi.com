@@ -1,10 +1,14 @@
-# ebrahimalzaabi.com
+![The official website of Sheikh Ibrahim bin Saif Al-Zaabi](.github/readme-hero.png)
 
-[Visit the Arabic site](https://ebrahimalzaabi.com/) · [Cloudflare Pages mirror](https://ebrahimalzaabi-com.pages.dev/)
+<p align="center">
+  <a href="https://ebrahimalzaabi.com/">Visit the site</a>
+  &nbsp;·&nbsp;
+  <a href="https://ebrahimalzaabi-com.pages.dev/">Cloudflare Pages mirror</a>
+</p>
 
-This is the official website of Sheikh Ibrahim bin Saif Al-Zaabi (إبراهيم بن سيف الزعابي). It brings his recorded lessons, publications, and answers to religious questions together in a searchable Arabic library.
+This is the official website of Sheikh Ibrahim bin Saif Al-Zaabi (إبراهيم بن سيف الزعابي). It brings his recorded lessons, publications, and answers to religious questions together in a searchable library.
 
-Readers can listen to a series in order, find a fatwa by topic, browse the latest videos and posts, or submit a question to the sheikh. Search works with or without Arabic diacritics.
+Readers can listen to a series in order, find a fatwa by topic, browse the latest videos and posts, or submit a question to the sheikh. Search works with or without diacritics.
 
 ## Philosophy
 
